@@ -1,5 +1,10 @@
 # Video Download to NAS
 
+## What's New in 1.1.14
+
+- Remediated all frontend npm security vulnerabilities (`0 vulnerabilities` in `npm audit`): upgraded `vite` to `^6.4.6`, `@vitejs/plugin-react` to `^4.7.0`, `i18next` to `^26.7.2`, `react-i18next` to `^17.1.13`, removed unused `react-router-dom`, patched transitive dependencies (`follow-redirects`, `postcss-selector-parser`, `source-map-js`), and committed `package-lock.json`.
+- Restricted `vite.config.js` `server.host` from `'0.0.0.0'` to `'127.0.0.1'` to prevent accidental LAN exposure during local development while preserving `node:18-alpine` Docker compatibility.
+
 ## What's New in 1.1.13-1
 
 - Fixed mobile List View horizontal overflow where long filenames stretched the library container past the mobile viewport and pushed row action buttons off-screen.

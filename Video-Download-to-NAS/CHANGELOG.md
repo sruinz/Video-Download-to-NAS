@@ -2,6 +2,14 @@
 
 All notable changes to this project will be documented in this file.
 
+## [1.1.14] - 2026-12-02
+
+### Security
+- Remediated all frontend security vulnerabilities (`npm audit`: 0 vulnerabilities) while maintaining `node:18-alpine` Docker build compatibility
+- Upgraded `vite` from `^5.0.11` (`5.4.21`, EOL) to `^6.4.6` (`6.4.6`) and `@vitejs/plugin-react` to `^4.7.0`, and committed `package-lock.json` to patch CVE-2026-140097 and related Vite dev server vulnerabilities
+- Restricted `server.host` in `server/frontend/vite.config.js` from `'0.0.0.0'` to `'127.0.0.1'` so local dev server runs are not exposed to the LAN by default
+- Upgraded `i18next` to `^26.7.2` and `react-i18next` to `^17.1.13`, removed unused `react-router-dom`, and patched transitive dependencies (`follow-redirects@1.16.3`, `postcss-selector-parser@6.1.6`, `source-map-js@1.3.0`)
+
 ## [1.1.13-1] - 2026-11-22
 
 ### Fixed

@@ -16,6 +16,11 @@
 
 > **참고**: 이것은 개인 사용을 위해 유지 관리되는 개인 프로젝트입니다. 풀 리퀘스트는 적극적으로 검토되지 않습니다. 기능을 추가하려면 포크하세요.
 
+## 1.1.14 변경사항
+
+- 프론트엔드 npm 보안 취약점을 전부 패치했습니다(`npm audit` 취약점 0건): `vite@^6.4.6`, `@vitejs/plugin-react@^4.7.0`, `i18next@^26.7.2`, `react-i18next@^17.1.13` 업그레이드, 미사용 `react-router-dom` 제거, 전이 의존성(`follow-redirects`, `postcss-selector-parser`, `source-map-js`) 패치 및 `package-lock.json` 추가.
+- `server/frontend/vite.config.js`의 `server.host`를 `'0.0.0.0'`에서 `'127.0.0.1'`로 제한해 로컬 개발 서버의 외부 네트워크 노출을 차단했습니다(`node:18-alpine` Docker 빌드 호환 유지).
+
 ## 1.1.13-1 변경사항
 
 - 모바일 리스트 뷰에서 긴 파일명이 라이브러리 영역을 화면 폭 밖으로 밀어내어 검색창·필터 바가 잘리고 각 항목 하단 액션 버튼이 화면 밖으로 이탈하던 가로 넘침 버그를 수정했습니다.
