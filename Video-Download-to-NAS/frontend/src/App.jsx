@@ -583,9 +583,6 @@ function App() {
         </div>
       </main>
 
-      {/* Download Queue - Fixed position at bottom right */}
-      <DownloadQueue />
-
       {/* Footer */}
       <footer className="mt-16 py-6 border-t border-gray-800">
         <div className="max-w-7xl mx-auto px-6 text-center">

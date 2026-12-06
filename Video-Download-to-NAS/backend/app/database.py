@@ -75,6 +75,9 @@ class User(Base):
     
     # Telegram Bot permission
     can_use_telegram_bot = Column(Integer, default=0, nullable=False)  # 0 = use role default, 1 = allowed, 2 = denied
+    # 재생목록 및 자동 믹스 다운로드 권한 (0 = 역할 기본값, 1 = 허용, 2 = 거부)
+    can_download_playlist = Column(Integer, default=0, nullable=False)
+    can_download_mix = Column(Integer, default=0, nullable=False)
     
     # Folder organization mode
     folder_organization_mode = Column(String, default='root', nullable=False)  # root, date, site_full, site_name, date_site_full, date_site_name, site_full_date, site_name_date
@@ -87,6 +90,9 @@ class User(Base):
 
     # 영상 설명(메타데이터) 자동 저장 설정 (기본 OFF)
     auto_save_description = Column(Integer, default=0, nullable=False)  # 0 = off, 1 = on
+    # 재생목록 / YouTube 자동 믹스 전체 다운로드 개인 토글 (기본 OFF — 단일 영상 1개만 다운로드)
+    download_playlist_enabled = Column(Integer, default=0, nullable=False)  # 0 = off, 1 = on
+    download_mix_enabled = Column(Integer, default=0, nullable=False)  # 0 = off, 1 = on
     
     # Relationships
     files = relationship("DownloadedFile", back_populates="user", cascade="all, delete-orphan")
@@ -284,6 +290,8 @@ class RolePermissions(Base):
     can_view_public_board = Column(Integer, default=1, nullable=False)
     can_post_to_public_board = Column(Integer, default=0, nullable=False)
     can_use_telegram_bot = Column(Integer, default=0, nullable=False)
+    can_download_playlist = Column(Integer, default=0, nullable=False)
+    can_download_mix = Column(Integer, default=0, nullable=False)
     
     created_at = Column(DateTime, default=datetime.now, nullable=False)
     updated_at = Column(DateTime, default=datetime.now, onupdate=datetime.now, nullable=False)
@@ -311,6 +319,12 @@ def init_db():
             'rate_limit_admin': '120',
             'rate_limit_user': '60',
             'rate_limit_guest': '30',
+            # 재생목록 및 YouTube 자동 믹스 정책 (super_admin만 무제한)
+            'allow_playlist_download': 'true',
+            'allow_mix_download': 'false',
+            'max_playlist_items': '20',
+            'max_mix_items': '10',
+            'playlist_rate_limit_behavior': 'stop',
         }
         
         for key, value in default_settings.items():

@@ -6,20 +6,17 @@ import DownloadProgressItem from './DownloadProgressItem';
 
 export default function DownloadQueue() {
   const { t } = useTranslation();
-  const { downloads, isConnected, isReconnecting, removeDownload } = useWebSocket();
+  const { downloads, isConnected, isReconnecting, removeDownload, cancelDownload } = useWebSocket();
   const [isExpanded, setIsExpanded] = useState(true);
-
-  console.log('[DownloadQueue] downloads:', downloads.length, 'connected:', isConnected);
 
   // Show if there are downloads OR if not connected (to show connection status)
   if (downloads.length === 0 && isConnected) {
-    console.log('[DownloadQueue] Hiding - no downloads and connected');
     return null;
   }
 
-  const activeDownloads = downloads.filter(d => d.status === 'downloading');
+  const activeDownloads = downloads.filter(d => d.status === 'downloading' || d.status === 'pending');
   const completedDownloads = downloads.filter(d => d.status === 'completed');
-  const failedDownloads = downloads.filter(d => d.status === 'failed');
+  const failedDownloads = downloads.filter(d => d.status === 'failed' || d.status === 'cancelled');
 
   const handleRetry = (download) => {
     // TODO: Implement retry functionality
@@ -89,6 +86,7 @@ export default function DownloadQueue() {
                   download={download}
                   onDismiss={removeDownload}
                   onRetry={handleRetry}
+                  onCancel={cancelDownload}
                 />
               ))}
             </div>

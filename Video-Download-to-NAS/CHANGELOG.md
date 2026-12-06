@@ -2,6 +2,18 @@
 
 All notable changes to this project will be documented in this file.
 
+## [1.2.0] - 2026-12-06
+
+### Added
+- Added independent 3-tier controls for **Playlists** and **YouTube Auto-Mixes (`list=RD...`)**: Super Admin system policy (global ON/OFF, max item caps for non-super-admins, rate-limit behavior `stop` vs `wait`), Role/User permissions (`can_download_playlist`, `can_download_mix`), and per-user Save Settings toggles (default OFF so single-video downloads stay safe)
+- Added in-progress download **Cancel** API (`POST /api/download/{download_id}/cancel`) and Cancel button in the Download Queue UI to immediately stop single or playlist jobs while preserving already completed items
+- Enforced `storage_quota_gb` and `can_download_to_nas` checks on download start and per playlist item (`super_admin` remains unlimited), plus per-item rate-limit accounting to prevent quota/rate-limit bypass
+- Added automatic cleanup of stale `.vdtn-tmp` orphan directories on backend startup
+
+### Fixed
+- Refactored playlist/mix downloads to decompose items and move/register each completed item immediately into the final folder and DB (fixing `.vdtn-tmp` accumulation, missing DB records after item #1, and multi-user `execution_lock` starvation)
+- Eliminated excessive `progress_hook` stdout `print()` logging (~97% log reduction) and added WebSocket (0.5s) and Telegram (4s + `RetryAfter` backoff) progress throttling
+
 ## [1.1.14] - 2026-12-02
 
 ### Security

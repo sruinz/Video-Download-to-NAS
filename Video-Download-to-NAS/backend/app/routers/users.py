@@ -619,11 +619,30 @@ async def update_subtitle_settings(
 
 @router.get("/me/save-settings", response_model=SaveSettingsResponse)
 async def get_save_settings(
-    current_user: User = Depends(get_current_user)
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db)
 ):
-    """현재 사용자의 다운로드 저장 설정(영상 설명 자동 저장 여부 등)을 조회한다."""
+    """현재 사용자의 다운로드 저장 설정(영상 설명 자동 저장, 재생목록/믹스 토글)을 조회한다."""
+    from ..playlist_helper import get_playlist_system_settings
+
+    if isinstance(db, Session):
+        sys_cfg = get_playlist_system_settings(db)
+    else:
+        sys_cfg = {
+            "allow_playlist_download": True,
+            "allow_mix_download": False,
+            "max_playlist_items": 20,
+            "max_mix_items": 10,
+        }
+    is_super_admin = getattr(current_user, "role", None) == "super_admin"
     return SaveSettingsResponse(
-        auto_save_description=bool(getattr(current_user, "auto_save_description", 0))
+        auto_save_description=bool(getattr(current_user, "auto_save_description", 0)),
+        download_playlist_enabled=bool(getattr(current_user, "download_playlist_enabled", 0)),
+        download_mix_enabled=bool(getattr(current_user, "download_mix_enabled", 0)),
+        allow_playlist_download=sys_cfg["allow_playlist_download"],
+        allow_mix_download=sys_cfg["allow_mix_download"],
+        max_playlist_items=0 if is_super_admin else sys_cfg["max_playlist_items"],
+        max_mix_items=0 if is_super_admin else sys_cfg["max_mix_items"],
     )
 
 
@@ -634,11 +653,26 @@ async def update_save_settings(
     db: Session = Depends(get_db)
 ):
     """현재 사용자의 다운로드 저장 설정을 저장한다."""
-    current_user.auto_save_description = 1 if save_update.auto_save_description else 0
+    from ..playlist_helper import get_playlist_system_settings
+
+    if save_update.auto_save_description is not None:
+        current_user.auto_save_description = 1 if save_update.auto_save_description else 0
+    if save_update.download_playlist_enabled is not None:
+        current_user.download_playlist_enabled = 1 if save_update.download_playlist_enabled else 0
+    if save_update.download_mix_enabled is not None:
+        current_user.download_mix_enabled = 1 if save_update.download_mix_enabled else 0
     db.commit()
     db.refresh(current_user)
+    sys_cfg = get_playlist_system_settings(db)
+    is_super_admin = getattr(current_user, "role", None) == "super_admin"
     return SaveSettingsResponse(
-        auto_save_description=bool(current_user.auto_save_description)
+        auto_save_description=bool(current_user.auto_save_description),
+        download_playlist_enabled=bool(getattr(current_user, "download_playlist_enabled", 0)),
+        download_mix_enabled=bool(getattr(current_user, "download_mix_enabled", 0)),
+        allow_playlist_download=sys_cfg["allow_playlist_download"],
+        allow_mix_download=sys_cfg["allow_mix_download"],
+        max_playlist_items=0 if is_super_admin else sys_cfg["max_playlist_items"],
+        max_mix_items=0 if is_super_admin else sys_cfg["max_mix_items"],
     )
 
 
@@ -670,7 +704,9 @@ async def get_all_users(
                 "can_create_share_links": role_perms.can_create_share_links,
                 "can_view_public_board": role_perms.can_view_public_board,
                 "can_post_to_public_board": role_perms.can_post_to_public_board,
-                "can_use_telegram_bot": role_perms.can_use_telegram_bot
+                "can_use_telegram_bot": role_perms.can_use_telegram_bot,
+                "can_download_playlist": getattr(role_perms, "can_download_playlist", 0),
+                "can_download_mix": getattr(role_perms, "can_download_mix", 0),
             }
         
         user_data = {
@@ -691,7 +727,9 @@ async def get_all_users(
                 "can_create_share_links": user.can_create_share_links,
                 "can_view_public_board": user.can_view_public_board,
                 "can_post_to_public_board": user.can_post_to_public_board,
-                "can_use_telegram_bot": user.can_use_telegram_bot
+                "can_use_telegram_bot": user.can_use_telegram_bot,
+                "can_download_playlist": getattr(user, "can_download_playlist", 0),
+                "can_download_mix": getattr(user, "can_download_mix", 0),
             },
             "role_defaults": role_defaults  # Role default permissions for UI
         }

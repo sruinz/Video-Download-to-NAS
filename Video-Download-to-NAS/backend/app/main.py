@@ -24,7 +24,9 @@ from .auth import (
 )
 from .local_login import enforce_local_login_access, enforce_local_login_role
 from .settings_helper import get_bool_setting
-from .downloader import download_video, get_download_status
+from .downloader import DOWNLOADS_DIR, download_video, get_active_downloads_for_user, get_download_status, request_download_cancel
+from .playlist_helper import check_user_storage_quota, cleanup_stale_tmp_dirs
+from .permissions import check_permission
 from .download_rate_limit import DownloadRateLimiter, enforce_download_rate_limit
 from .routers import users, settings, share_links, public_board, sso, sso_admin, api_tokens, telegram_bot, role_permissions, version, admin_metadata
 from .websocket_manager import manager as ws_manager
@@ -310,6 +312,23 @@ async def startup_event():
     except Exception as e:
         logger.error(f"Memo & description migration error: {e}")
         print(f"⚠️  Memo & description migration warning: {e}")
+
+    # Run playlist & mix policy schema migration
+    try:
+        from .migrations import migrate_playlist_and_mix_policy_schema
+        result = migrate_playlist_and_mix_policy_schema(db)
+        print(f"✅ Playlist & mix policy migration completed: {result['added_columns']} columns added")
+    except Exception as e:
+        logger.error(f"Playlist & mix policy migration error: {e}")
+        print(f"⚠️  Playlist & mix policy migration warning: {e}")
+
+    # Cleanup stale .vdtn-tmp directories left from previous crashes/restarts
+    try:
+        removed_tmp = cleanup_stale_tmp_dirs(DOWNLOADS_DIR)
+        print(f"✅ Stale .vdtn-tmp cleanup completed: {removed_tmp} items removed")
+    except Exception as e:
+        logger.error(f"Stale .vdtn-tmp cleanup error: {e}")
+        print(f"⚠️  Stale .vdtn-tmp cleanup warning: {e}")
     
     # Start SSO state cleanup scheduler
     try:
@@ -504,6 +523,20 @@ async def rest_download(
     
     logger.info(f"REST API authentication successful: user={user.username}, user_id={user.id}, method={auth_method}")
 
+    if not check_permission(user, "can_download_to_nas", db):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="You do not have permission to download to NAS"
+        )
+
+    quota_check = check_user_storage_quota(db, user)
+    if not quota_check["allowed"]:
+        used_gb = quota_check["used_bytes"] / (1024 ** 3)
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail=f"Storage quota exceeded ({used_gb:.2f}GB / {quota_check['quota_gb']}GB)"
+        )
+
     enforce_download_rate_limit(
         response,
         db,
@@ -523,7 +556,8 @@ async def rest_download(
         db,
         user.id,
         ws_manager,
-        body.filename
+        body.filename,
+        download_rate_limiter
     )
     
     logger.info(f"REST API download started: download_id={download_id}, user={user.username}")
@@ -546,6 +580,20 @@ async def start_download(
     db: Session = Depends(get_db)
 ):
     """Start a new download (requires authentication token)"""
+    if not check_permission(current_user, "can_download_to_nas", db):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="You do not have permission to download to NAS"
+        )
+
+    quota_check = check_user_storage_quota(db, current_user)
+    if not quota_check["allowed"]:
+        used_gb = quota_check["used_bytes"] / (1024 ** 3)
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail=f"Storage quota exceeded ({used_gb:.2f}GB / {quota_check['quota_gb']}GB)"
+        )
+
     enforce_download_rate_limit(
         response,
         db,
@@ -563,7 +611,8 @@ async def start_download(
         db,
         current_user.id,
         ws_manager,
-        body.filename
+        body.filename,
+        download_rate_limiter
     )
 
     return {
@@ -571,6 +620,25 @@ async def start_download(
         "message": "Download started",
         "download_id": download_id
     }
+
+@app.post("/api/download/{download_id}/cancel")
+async def cancel_download(
+    download_id: str,
+    current_user: User = Depends(get_current_user)
+):
+    """진행 중이거나 대기 중인 다운로드를 즉시 중단한다."""
+    result = request_download_cancel(
+        download_id,
+        user_id=current_user.id,
+        is_super_admin=(current_user.role == "super_admin"),
+    )
+    if not result["ok"]:
+        if result["code"] == "not_found":
+            raise HTTPException(status_code=404, detail=result["message"])
+        if result["code"] == "forbidden":
+            raise HTTPException(status_code=403, detail=result["message"])
+        raise HTTPException(status_code=400, detail=result["message"])
+    return {"status": "cancelling", "message": result["message"], "download_id": download_id}
 
 @app.get("/api/download/status/{download_id}", response_model=DownloadStatus)
 async def check_download_status(
@@ -1176,6 +1244,27 @@ async def websocket_endpoint(websocket: WebSocket, token: str = None):
     await ws_manager.connect(websocket, user_id)
     
     try:
+        # 재접속/새로고침 직후 현재 진행·대기 중인 다운로드 목록을 즉시 동기화한다.
+        for active_dl in get_active_downloads_for_user(user_id):
+            await ws_manager.send_download_started(
+                user_id,
+                active_dl['download_id'],
+                active_dl['url'],
+                active_dl['resolution'],
+                active_dl['filename'],
+            )
+            await ws_manager.send_progress(
+                user_id,
+                active_dl['download_id'],
+                {
+                    'progress': active_dl['progress'],
+                    'speed': active_dl['speed'],
+                    'eta': active_dl['eta'],
+                    'filename': active_dl['filename'],
+                    'status': active_dl['status'],
+                    'cancelling': active_dl['cancelling'],
+                },
+            )
         # Keep connection alive with ping/pong
         while True:
             # Wait for messages from client (ping/pong)
@@ -1189,8 +1278,8 @@ async def websocket_endpoint(websocket: WebSocket, token: str = None):
         logger.error(f"WebSocket error for user {user_id}: {e}")
     
     finally:
-        # Clean up connection
-        ws_manager.disconnect(user_id)
+        # Clean up connection (현재 활성 소켓과 일치할 때만 제거)
+        ws_manager.disconnect(user_id, websocket)
 
 # === Admin Monitoring Endpoints ===
 

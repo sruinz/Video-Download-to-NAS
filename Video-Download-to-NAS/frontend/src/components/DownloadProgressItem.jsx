@@ -1,7 +1,7 @@
-import { X, CheckCircle, XCircle, Download, RotateCw } from 'lucide-react';
+import { X, CheckCircle, XCircle, Download, RotateCw, Square } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 
-export default function DownloadProgressItem({ download, onDismiss, onRetry }) {
+export default function DownloadProgressItem({ download, onDismiss, onRetry, onCancel }) {
   const { t } = useTranslation();
 
   const formatSpeed = (bytesPerSec) => {
@@ -36,6 +36,8 @@ export default function DownloadProgressItem({ download, onDismiss, onRetry }) {
         return 'text-green-400';
       case 'failed':
         return 'text-red-400';
+      case 'cancelled':
+        return 'text-amber-400';
       default:
         return 'text-gray-400';
     }
@@ -49,6 +51,8 @@ export default function DownloadProgressItem({ download, onDismiss, onRetry }) {
         return <CheckCircle className="w-4 h-4" />;
       case 'failed':
         return <XCircle className="w-4 h-4" />;
+      case 'cancelled':
+        return <Square className="w-4 h-4" />;
       default:
         return <Download className="w-4 h-4" />;
     }
@@ -75,6 +79,18 @@ export default function DownloadProgressItem({ download, onDismiss, onRetry }) {
         
         {/* Actions */}
         <div className="flex items-center gap-1 ml-2">
+          {(download.status === 'downloading' || download.status === 'pending') && onCancel && (
+            <button
+              type="button"
+              onClick={() => onCancel(download.id)}
+              disabled={download.cancelling}
+              className="px-2 py-1 text-xs flex items-center gap-1 bg-red-900/40 hover:bg-red-700/70 text-red-200 rounded transition-colors disabled:opacity-50"
+              title={t('download.cancel')}
+            >
+              <Square className="w-3 h-3 fill-current" />
+              <span>{download.cancelling ? t('download.cancelling') : t('download.cancel')}</span>
+            </button>
+          )}
           {download.status === 'failed' && onRetry && (
             <button
               onClick={() => onRetry(download)}
@@ -84,7 +100,7 @@ export default function DownloadProgressItem({ download, onDismiss, onRetry }) {
               <RotateCw className="w-4 h-4 text-gray-400 hover:text-yt-red" />
             </button>
           )}
-          {(download.status === 'completed' || download.status === 'failed') && (
+          {(download.status === 'completed' || download.status === 'failed' || download.status === 'cancelled') && (
             <button
               onClick={() => onDismiss(download.id)}
               className="p-1 hover:bg-yt-dark rounded transition-colors"
@@ -124,10 +140,17 @@ export default function DownloadProgressItem({ download, onDismiss, onRetry }) {
         </div>
       )}
 
+      {/* Cancelled Message */}
+      {download.status === 'cancelled' && (
+        <div className="mt-2 p-2 bg-amber-900/20 border border-amber-700/60 rounded text-xs text-amber-300">
+          ⏹ {download.error || t('download.cancelled')}
+        </div>
+      )}
+
       {/* Completed Message */}
       {download.status === 'completed' && (
         <div className="mt-2 text-xs text-green-400">
-          ✓ Download completed successfully
+          ✓ {t('download.completedSuccess')}
         </div>
       )}
     </div>

@@ -1015,3 +1015,91 @@ def migrate_memo_and_description_schema(db: Session):
         "added_columns": added_count,
         "message": f"Memo & description schema migration completed ({added_count} columns added)",
     }
+
+
+def migrate_playlist_and_mix_policy_schema(db: Session):
+    """재생목록 및 YouTube 자동 믹스 권한/개인설정 컬럼과 시스템 기본값을 추가한다 (멱등성 보장)."""
+    engine = db.get_bind()
+    logger.info("Starting playlist & mix policy schema migration...")
+
+    added_count = 0
+
+    user_columns = [
+        ("can_download_playlist", "INTEGER DEFAULT 0 NOT NULL"),
+        ("can_download_mix", "INTEGER DEFAULT 0 NOT NULL"),
+        ("download_playlist_enabled", "INTEGER DEFAULT 0 NOT NULL"),
+        ("download_mix_enabled", "INTEGER DEFAULT 0 NOT NULL"),
+    ]
+    for column_name, column_def in user_columns:
+        if not column_exists(engine, "users", column_name):
+            db.execute(text(f"ALTER TABLE users ADD COLUMN {column_name} {column_def}"))
+            db.commit()
+            logger.info(f"✓ Added users.{column_name} column")
+            added_count += 1
+
+    role_columns_added = []
+    for column_name in ("can_download_playlist", "can_download_mix"):
+        if table_exists(engine, "role_permissions") and not column_exists(engine, "role_permissions", column_name):
+            db.execute(text(f"ALTER TABLE role_permissions ADD COLUMN {column_name} INTEGER DEFAULT 0 NOT NULL"))
+            db.commit()
+            logger.info(f"✓ Added role_permissions.{column_name} column")
+            added_count += 1
+            role_columns_added.append(column_name)
+
+    # 신규 컬럼이 방금 추가된 경우에만 역할별 안전한 기본값 설정 (super_admin 제외 전 역할 기본 OFF)
+    if "can_download_playlist" in role_columns_added:
+        db.execute(text("""
+            UPDATE role_permissions
+            SET can_download_playlist = CASE
+                WHEN role = 'super_admin' THEN 1
+                ELSE 0
+            END
+        """))
+        db.commit()
+
+    if "can_download_mix" in role_columns_added:
+        db.execute(text("""
+            UPDATE role_permissions
+            SET can_download_mix = CASE
+                WHEN role = 'super_admin' THEN 1
+                ELSE 0
+            END
+        """))
+        db.commit()
+
+    # super_admin 행은 항상 허용 유지
+    if table_exists(engine, "role_permissions"):
+        db.execute(text("""
+            UPDATE role_permissions
+            SET can_download_playlist = 1, can_download_mix = 1
+            WHERE role = 'super_admin'
+        """))
+        db.commit()
+
+    # 시스템 기본 설정 5종 추가 (없는 키만 삽입)
+    default_settings = {
+        "allow_playlist_download": "true",
+        "allow_mix_download": "false",
+        "max_playlist_items": "20",
+        "max_mix_items": "10",
+        "playlist_rate_limit_behavior": "stop",
+    }
+    if table_exists(engine, "system_settings"):
+        for key, value in default_settings.items():
+            existing = db.execute(
+                text("SELECT key FROM system_settings WHERE key = :key"),
+                {"key": key},
+            ).fetchone()
+            if not existing:
+                db.execute(
+                    text("INSERT INTO system_settings (key, value) VALUES (:key, :value)"),
+                    {"key": key, "value": value},
+                )
+        db.commit()
+
+    logger.info("Playlist & mix policy schema migration completed successfully!")
+    return {
+        "success": True,
+        "added_columns": added_count,
+        "message": f"Playlist & mix policy schema migration completed ({added_count} columns added)",
+    }

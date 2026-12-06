@@ -1,5 +1,11 @@
 # Video Download to NAS
 
+## What's New in 1.2.0
+
+- Added **3-tier independent controls** for Playlists vs YouTube Auto-Mixes (`list=RD...`): Super Admin global toggles/max-item caps/rate-limit behavior (`Stop` or `Wait & Resume`), Role & User permissions (`can_download_playlist`, `can_download_mix`, default OFF for all roles except Super Admin), and per-user Save Settings toggles (default OFF — single video only unless opted in; Super Admins remain unlimited).
+- Refactored playlist/mix downloads to process **item-by-item**: each finished video moves immediately out of `.vdtn-tmp` into the final folder and DB (immediately visible in VDtN & external libraries like Immich), enforces per-item storage quota & rate limits, and releases the execution lock between items.
+- Added **Cancel button** (`POST /api/download/{id}/cancel`) for active downloads, fixed WebSocket connection replacement & reload active-download sync, added startup cleanup of stale `.vdtn-tmp` folders, and throttled progress updates (~97% backend log reduction + Telegram Flood Control backoff).
+
 ## What's New in 1.1.14
 
 - Remediated all frontend npm security vulnerabilities (`0 vulnerabilities` in `npm audit`): upgraded `vite` to `^6.4.6`, `@vitejs/plugin-react` to `^4.7.0`, `i18next` to `^26.7.2`, `react-i18next` to `^17.1.13`, removed unused `react-router-dom`, patched transitive dependencies (`follow-redirects`, `postcss-selector-parser`, `source-map-js`), and committed `package-lock.json`.

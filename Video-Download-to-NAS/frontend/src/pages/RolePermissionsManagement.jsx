@@ -52,7 +52,9 @@ export default function RolePermissionsManagement({ onClose, currentUser, onLogo
         can_create_share_links: rolePerms.can_create_share_links,
         can_view_public_board: rolePerms.can_view_public_board,
         can_post_to_public_board: rolePerms.can_post_to_public_board,
-        can_use_telegram_bot: rolePerms.can_use_telegram_bot
+        can_use_telegram_bot: rolePerms.can_use_telegram_bot,
+        can_download_playlist: rolePerms.can_download_playlist ?? 0,
+        can_download_mix: rolePerms.can_download_mix ?? 0
       });
       
       showToast.success(t('rolePermissions.saveSuccess'));
@@ -81,7 +83,9 @@ export default function RolePermissionsManagement({ onClose, currentUser, onLogo
       'can_create_share_links': t('rolePermissions.permissions.createShareLinks'),
       'can_view_public_board': t('rolePermissions.permissions.viewPublicBoard'),
       'can_post_to_public_board': t('rolePermissions.permissions.postToPublicBoard'),
-      'can_use_telegram_bot': t('rolePermissions.permissions.useTelegramBot')
+      'can_use_telegram_bot': t('rolePermissions.permissions.useTelegramBot'),
+      'can_download_playlist': t('rolePermissions.permissions.downloadPlaylist'),
+      'can_download_mix': t('rolePermissions.permissions.downloadMix')
     };
     return permNames[permission] || permission;
   };
@@ -92,7 +96,9 @@ export default function RolePermissionsManagement({ onClose, currentUser, onLogo
     'can_create_share_links',
     'can_view_public_board',
     'can_post_to_public_board',
-    'can_use_telegram_bot'
+    'can_use_telegram_bot',
+    'can_download_playlist',
+    'can_download_mix'
   ];
 
   return (

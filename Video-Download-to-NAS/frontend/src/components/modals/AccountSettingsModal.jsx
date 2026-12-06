@@ -103,6 +103,14 @@ export default function AccountSettingsModal({ isOpen, onClose, currentUser, onS
   const [firstLevel, setFirstLevel] = useState('none');
   const [secondLevel, setSecondLevel] = useState('none');
   const [autoSaveDescription, setAutoSaveDescription] = useState(false);
+  const [downloadPlaylistEnabled, setDownloadPlaylistEnabled] = useState(false);
+  const [downloadMixEnabled, setDownloadMixEnabled] = useState(false);
+  const [playlistSystemPolicy, setPlaylistSystemPolicy] = useState({
+    allow_playlist_download: true,
+    allow_mix_download: false,
+    max_playlist_items: 20,
+    max_mix_items: 10
+  });
   const [loadingFolderSettings, setLoadingFolderSettings] = useState(false);
 
   // Subtitle Settings state (server auto co-download + browser player display)
@@ -401,6 +409,14 @@ export default function AccountSettingsModal({ isOpen, onClose, currentUser, onS
       setFirstLevel(first);
       setSecondLevel(second);
       setAutoSaveDescription(Boolean(saveRes?.auto_save_description));
+      setDownloadPlaylistEnabled(Boolean(saveRes?.download_playlist_enabled));
+      setDownloadMixEnabled(Boolean(saveRes?.download_mix_enabled));
+      setPlaylistSystemPolicy({
+        allow_playlist_download: saveRes?.allow_playlist_download ?? true,
+        allow_mix_download: saveRes?.allow_mix_download ?? false,
+        max_playlist_items: saveRes?.max_playlist_items ?? 20,
+        max_mix_items: saveRes?.max_mix_items ?? 10
+      });
     } catch (error) {
       console.error('Failed to load save settings:', error);
       showToast.error(t('settings.system.saveSettingsFailed'));
@@ -415,7 +431,11 @@ export default function AccountSettingsModal({ isOpen, onClose, currentUser, onS
       const mode = combineFolderMode(firstLevel, secondLevel);
       await Promise.all([
         updateFolderOrganization(mode),
-        updateSaveSettings({ auto_save_description: autoSaveDescription })
+        updateSaveSettings({
+          auto_save_description: autoSaveDescription,
+          download_playlist_enabled: downloadPlaylistEnabled,
+          download_mix_enabled: downloadMixEnabled
+        })
       ]);
       setFolderMode(mode);
       showToast.success(t('settings.system.saveSettingsSaved'));
@@ -1584,6 +1604,84 @@ export default function AccountSettingsModal({ isOpen, onClose, currentUser, onS
                       />
                     </label>
                   </div>
+
+                  {/* Playlist & Auto Mix Download Toggles (only shown when user has permission) */}
+                  {(currentUser?.role === 'super_admin' ||
+                    currentUser?.permissions?.can_download_playlist ||
+                    currentUser?.permissions?.can_download_mix) && (
+                    <div className="bg-yt-dark rounded-lg p-4 space-y-4 border border-gray-700/70">
+                      <div>
+                        <h4 className="text-sm font-semibold text-white">
+                          {t('settings.system.playlistSectionTitle')}
+                        </h4>
+                        <p className="text-xs text-gray-400 mt-0.5">
+                          {t('settings.system.playlistSectionDescription')}
+                        </p>
+                      </div>
+
+                      {(currentUser?.role === 'super_admin' || currentUser?.permissions?.can_download_playlist) && (
+                        <label
+                          className={`flex items-start justify-between gap-4 pt-1 ${
+                            playlistSystemPolicy.allow_playlist_download ? 'cursor-pointer' : 'opacity-60 cursor-not-allowed'
+                          }`}
+                        >
+                          <div>
+                            <div className="text-sm font-medium text-gray-200 flex items-center gap-2 flex-wrap">
+                              <span>{t('settings.system.downloadPlaylistLabel')}</span>
+                              <span className="text-[11px] px-2 py-0.5 rounded bg-gray-800 text-gray-300">
+                                {currentUser?.role === 'super_admin' || playlistSystemPolicy.max_playlist_items === 0
+                                  ? t('settings.system.unlimited')
+                                  : t('settings.system.maxItemsBadge', { count: playlistSystemPolicy.max_playlist_items })}
+                              </span>
+                            </div>
+                            <p className="text-xs text-gray-400 mt-1">
+                              {playlistSystemPolicy.allow_playlist_download
+                                ? t('settings.system.downloadPlaylistHint')
+                                : t('settings.system.disabledByAdminHint')}
+                            </p>
+                          </div>
+                          <input
+                            type="checkbox"
+                            checked={downloadPlaylistEnabled}
+                            disabled={!playlistSystemPolicy.allow_playlist_download}
+                            onChange={(e) => setDownloadPlaylistEnabled(e.target.checked)}
+                            className="mt-1 w-5 h-5 accent-red-600 rounded cursor-pointer flex-shrink-0 disabled:cursor-not-allowed"
+                          />
+                        </label>
+                      )}
+
+                      {(currentUser?.role === 'super_admin' || currentUser?.permissions?.can_download_mix) && (
+                        <label
+                          className={`flex items-start justify-between gap-4 pt-3 border-t border-gray-800 ${
+                            playlistSystemPolicy.allow_mix_download ? 'cursor-pointer' : 'opacity-60 cursor-not-allowed'
+                          }`}
+                        >
+                          <div>
+                            <div className="text-sm font-medium text-gray-200 flex items-center gap-2 flex-wrap">
+                              <span>{t('settings.system.downloadMixLabel')}</span>
+                              <span className="text-[11px] px-2 py-0.5 rounded bg-gray-800 text-gray-300">
+                                {currentUser?.role === 'super_admin' || playlistSystemPolicy.max_mix_items === 0
+                                  ? t('settings.system.unlimited')
+                                  : t('settings.system.maxItemsBadge', { count: playlistSystemPolicy.max_mix_items })}
+                              </span>
+                            </div>
+                            <p className="text-xs text-gray-400 mt-1">
+                              {playlistSystemPolicy.allow_mix_download
+                                ? t('settings.system.downloadMixHint')
+                                : t('settings.system.disabledByAdminHint')}
+                            </p>
+                          </div>
+                          <input
+                            type="checkbox"
+                            checked={downloadMixEnabled}
+                            disabled={!playlistSystemPolicy.allow_mix_download}
+                            onChange={(e) => setDownloadMixEnabled(e.target.checked)}
+                            className="mt-1 w-5 h-5 accent-red-600 rounded cursor-pointer flex-shrink-0 disabled:cursor-not-allowed"
+                          />
+                        </label>
+                      )}
+                    </div>
+                  )}
 
                   {/* Save Button */}
                   <button

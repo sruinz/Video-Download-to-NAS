@@ -41,12 +41,19 @@ class ConnectionManager:
         self.connection_stats['total_connections'] += 1
         logger.info(f"WebSocket connected for user {user_id} (total: {len(self.active_connections)})")
     
-    def disconnect(self, user_id: int):
-        """Remove WebSocket connection for a user"""
-        if user_id in self.active_connections:
-            del self.active_connections[user_id]
-            self.connection_stats['total_disconnections'] += 1
-            logger.info(f"WebSocket disconnected for user {user_id} (remaining: {len(self.active_connections)})")
+    def disconnect(self, user_id: int, websocket: WebSocket = None):
+        """Remove WebSocket connection for a user (only if it matches the active socket)."""
+        current = self.active_connections.get(user_id)
+        if current is None:
+            return
+        if websocket is not None and current is not websocket:
+            logger.info(
+                f"Ignoring disconnect for replaced WebSocket of user {user_id}"
+            )
+            return
+        del self.active_connections[user_id]
+        self.connection_stats['total_disconnections'] += 1
+        logger.info(f"WebSocket disconnected for user {user_id} (remaining: {len(self.active_connections)})")
     
     async def send_personal_message(self, user_id: int, message: dict):
         """Send a message to a specific user's WebSocket"""
@@ -90,6 +97,45 @@ class ConnectionManager:
             "file_size": file_size
         }
         logger.info(f"Sending download_completed event to user {user_id}: {download_id}")
+        await self.send_personal_message(user_id, message)
+
+    async def send_download_item_completed(
+        self,
+        user_id: int,
+        download_id: str,
+        filename: str,
+        file_id: int,
+        file_size: int,
+        item_index: int,
+        total_items: int,
+    ):
+        """재생목록/믹스 항목 1건이 완료되어 최종 폴더 이동·DB 등록되었음을 알린다."""
+        message = {
+            "event": "download_item_completed",
+            "download_id": download_id,
+            "filename": filename,
+            "file_id": file_id,
+            "file_size": file_size,
+            "item_index": item_index,
+            "total_items": total_items,
+        }
+        await self.send_personal_message(user_id, message)
+
+    async def send_download_cancelled(
+        self,
+        user_id: int,
+        download_id: str,
+        message_text: str,
+        completed_count: int = 0,
+    ):
+        """다운로드가 사용자 요청 또는 정책으로 중단되었음을 알린다."""
+        message = {
+            "event": "download_cancelled",
+            "download_id": download_id,
+            "message": message_text,
+            "completed_count": completed_count,
+        }
+        logger.info(f"Sending download_cancelled event to user {user_id}: {download_id}")
         await self.send_personal_message(user_id, message)
     
     async def send_download_failed(self, user_id: int, download_id: str, error: str, error_type: str = "unknown"):

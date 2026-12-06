@@ -328,12 +328,20 @@ class SubtitleSettingsResponse(BaseModel):
 # Save Settings Models
 class SaveSettingsUpdate(BaseModel):
     """다운로드 저장 설정 업데이트 요청"""
-    auto_save_description: bool = False
+    auto_save_description: Optional[bool] = None
+    download_playlist_enabled: Optional[bool] = None
+    download_mix_enabled: Optional[bool] = None
 
 
 class SaveSettingsResponse(BaseModel):
     """다운로드 저장 설정 응답"""
     auto_save_description: bool
+    download_playlist_enabled: bool = False
+    download_mix_enabled: bool = False
+    allow_playlist_download: bool = True
+    allow_mix_download: bool = False
+    max_playlist_items: int = 20
+    max_mix_items: int = 10
 
     class Config:
         from_attributes = True

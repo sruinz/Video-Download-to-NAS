@@ -981,3 +981,21 @@ export const startMetadataMigration = async (forceReextract = false) => {
   
   return response.json();
 };
+
+// === Download Cancellation ===
+export const cancelDownload = async (downloadId) => {
+  const response = await fetch(`${API_URL}/api/download/${downloadId}/cancel`, {
+    method: 'POST',
+    headers: {
+      'Authorization': `Bearer ${getToken()}`,
+      'Content-Type': 'application/json'
+    }
+  });
+
+  if (!response.ok) {
+    const error = await response.json().catch(() => ({}));
+    throw new Error(error.detail || 'Failed to cancel download');
+  }
+
+  return response.json();
+};

@@ -5,7 +5,7 @@
 import logging
 from typing import Optional, Dict
 from telegram import Bot
-from telegram.error import TelegramError
+from telegram.error import RetryAfter, TelegramError
 
 from ..database import SessionLocal, TelegramBot, User
 from .encryption import TokenEncryption
@@ -21,7 +21,8 @@ class TelegramNotificationManager:
         self.progress_messages: Dict[str, int] = {}  # download_id -> message_id
         self.completed_downloads: set = set()  # 완료 알림을 보낸 download_id 추적
         self.last_progress_time: Dict[str, float] = {}  # download_id -> last update timestamp
-        self.progress_update_interval = 1.0  # 진행률 업데이트 최소 간격 (초) - 하나의 메시지 수정
+        self.flood_until: Dict[int, float] = {}  # user_id -> flood control backoff timestamp
+        self.progress_update_interval = 4.0  # 진행률 업데이트 최소 간격 (초) - 텔레그램 Flood Control 방어
     
     async def send_download_complete_notification(
         self,
@@ -219,8 +220,11 @@ class TelegramNotificationManager:
         """다운로드 진행 상황 알림 전송 (1초마다 메시지 업데이트)"""
         import time
         
-        # 시간 제한 체크 (1초에 한 번만 업데이트)
+        # 시간 제한 및 Flood Control 백오프 체크
         current_time = time.time()
+        if current_time < self.flood_until.get(user_id, 0):
+            return False
+
         last_time = self.last_progress_time.get(download_id, 0)
         
         if current_time - last_time < self.progress_update_interval:
@@ -303,6 +307,11 @@ class TelegramNotificationManager:
                             text=message,
                             parse_mode='HTML'
                         )
+                    except RetryAfter as e:
+                        backoff = float(getattr(e, 'retry_after', 30) or 30)
+                        self.flood_until[user_id] = time.time() + backoff + 1.0
+                        logger.warning(f"Telegram flood control for user {user_id}: pausing progress updates for {backoff}s")
+                        return False
                     except TelegramError as e:
                         logger.warning(f"Failed to edit progress message: {e}")
                         # 메시지 수정 실패 시 새로 전송
@@ -315,13 +324,19 @@ class TelegramNotificationManager:
                 else:
                     # 즉시 임시 플래그 설정 (race condition 방지)
                     self.progress_messages[download_id] = -1
-                    
-                    sent_message = await bot.send_message(
-                        chat_id=bot_config.chat_id,
-                        text=message,
-                        parse_mode='HTML'
-                    )
-                    self.progress_messages[download_id] = sent_message.message_id
+                    try:
+                        sent_message = await bot.send_message(
+                            chat_id=bot_config.chat_id,
+                            text=message,
+                            parse_mode='HTML'
+                        )
+                        self.progress_messages[download_id] = sent_message.message_id
+                    except RetryAfter as e:
+                        self.progress_messages.pop(download_id, None)
+                        backoff = float(getattr(e, 'retry_after', 30) or 30)
+                        self.flood_until[user_id] = time.time() + backoff + 1.0
+                        logger.warning(f"Telegram flood control for user {user_id}: pausing progress updates for {backoff}s")
+                        return False
                 
                 # 마지막 업데이트 시간 기록
                 self.last_progress_time[download_id] = current_time
@@ -332,8 +347,67 @@ class TelegramNotificationManager:
             finally:
                 db.close()
                 
+        except RetryAfter as e:
+            backoff = float(getattr(e, 'retry_after', 30) or 30)
+            self.flood_until[user_id] = time.time() + backoff + 1.0
+            logger.warning(f"Telegram flood control for user {user_id}: pausing progress updates for {backoff}s")
+            return False
         except Exception as e:
             logger.error(f"Failed to send progress notification to user {user_id}: {e}")
+            return False
+
+    async def send_download_cancelled_notification(
+        self,
+        user_id: int,
+        download_id: str,
+        reason: str = "사용자에 의해 중단되었습니다.",
+        completed_count: int = 0
+    ) -> bool:
+        """다운로드 취소/중단 알림 전송"""
+        if download_id and download_id in self.completed_downloads:
+            return False
+        try:
+            db = SessionLocal()
+            try:
+                bot_config = db.query(TelegramBot).filter(
+                    TelegramBot.user_id == user_id,
+                    TelegramBot.is_active == 1,
+                    TelegramBot.notifications_enabled == 1
+                ).first()
+                if not bot_config or not bot_config.chat_id:
+                    return False
+
+                bot_token = self.encryption.decrypt(bot_config.bot_token_encrypted)
+                bot = Bot(token=bot_token)
+
+                message = f"⏹️ <b>다운로드 중단</b>\n\n"
+                if completed_count > 0:
+                    message += f"✅ 완료된 항목: {completed_count}개\n"
+                message += f"ℹ️ 사유: {reason}"
+
+                if download_id and download_id in self.progress_messages and self.progress_messages[download_id] != -1:
+                    message_id = self.progress_messages.pop(download_id)
+                    try:
+                        await bot.edit_message_text(
+                            chat_id=bot_config.chat_id,
+                            message_id=message_id,
+                            text=message,
+                            parse_mode='HTML'
+                        )
+                    except TelegramError:
+                        await bot.send_message(chat_id=bot_config.chat_id, text=message, parse_mode='HTML')
+                else:
+                    self.progress_messages.pop(download_id, None)
+                    await bot.send_message(chat_id=bot_config.chat_id, text=message, parse_mode='HTML')
+
+                if download_id:
+                    self.completed_downloads.add(download_id)
+                    self.last_progress_time.pop(download_id, None)
+                return True
+            finally:
+                db.close()
+        except Exception as e:
+            logger.error(f"Failed to send download cancelled notification to user {user_id}: {e}")
             return False
 
 

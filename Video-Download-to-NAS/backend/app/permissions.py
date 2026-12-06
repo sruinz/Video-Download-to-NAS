@@ -22,6 +22,8 @@ FALLBACK_ROLE_PERMISSIONS = {
         'can_view_public_board': True,
         'can_post_to_public_board': True,
         'can_use_telegram_bot': True,
+        'can_download_playlist': True,
+        'can_download_mix': True,
     },
     'admin': {
         'can_download_to_nas': True,
@@ -30,6 +32,8 @@ FALLBACK_ROLE_PERMISSIONS = {
         'can_view_public_board': True,
         'can_post_to_public_board': True,
         'can_use_telegram_bot': True,
+        'can_download_playlist': False,
+        'can_download_mix': False,
     },
     'user': {
         'can_download_to_nas': True,
@@ -38,6 +42,8 @@ FALLBACK_ROLE_PERMISSIONS = {
         'can_view_public_board': True,
         'can_post_to_public_board': True,
         'can_use_telegram_bot': False,
+        'can_download_playlist': False,
+        'can_download_mix': False,
     },
     'guest': {
         'can_download_to_nas': False,
@@ -46,6 +52,8 @@ FALLBACK_ROLE_PERMISSIONS = {
         'can_view_public_board': True,  # 게시판 조회만 가능
         'can_post_to_public_board': False,
         'can_use_telegram_bot': False,
+        'can_download_playlist': False,
+        'can_download_mix': False,
     }
 }
 
@@ -110,7 +118,9 @@ def get_user_permissions(user: User, db: Session = None) -> dict:
         'can_create_share_links',
         'can_view_public_board',
         'can_post_to_public_board',
-        'can_use_telegram_bot'
+        'can_use_telegram_bot',
+        'can_download_playlist',
+        'can_download_mix',
     ]:
         permissions[permission_name] = check_permission(user, permission_name, db)
     
@@ -153,6 +163,8 @@ def get_role_permissions(db: Session, role: str) -> dict:
             'can_view_public_board': role_perms.can_view_public_board == 1,
             'can_post_to_public_board': role_perms.can_post_to_public_board == 1,
             'can_use_telegram_bot': role_perms.can_use_telegram_bot == 1,
+            'can_download_playlist': getattr(role_perms, 'can_download_playlist', 0) == 1,
+            'can_download_mix': getattr(role_perms, 'can_download_mix', 0) == 1,
         }
     
     # Fallback to hardcoded defaults

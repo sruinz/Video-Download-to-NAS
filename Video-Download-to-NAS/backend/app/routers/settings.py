@@ -1,6 +1,6 @@
 from fastapi import APIRouter, Depends, HTTPException, Request, Response
 from pydantic import BaseModel, Field
-from typing import Optional
+from typing import Literal, Optional
 from sqlalchemy.orm import Session
 
 from ..database import User, get_db
@@ -21,6 +21,11 @@ class SystemSettings(BaseModel):
     rate_limit_admin: int
     rate_limit_user: int
     rate_limit_guest: int
+    allow_playlist_download: bool = True
+    allow_mix_download: bool = False
+    max_playlist_items: int = 20
+    max_mix_items: int = 10
+    playlist_rate_limit_behavior: Literal["stop", "wait"] = "stop"
 
 class SettingsUpdate(BaseModel):
     allow_registration: Optional[bool] = None
@@ -34,6 +39,11 @@ class SettingsUpdate(BaseModel):
     rate_limit_admin: Optional[int] = Field(default=None, ge=0)
     rate_limit_user: Optional[int] = Field(default=None, ge=0)
     rate_limit_guest: Optional[int] = Field(default=None, ge=0)
+    allow_playlist_download: Optional[bool] = None
+    allow_mix_download: Optional[bool] = None
+    max_playlist_items: Optional[int] = Field(default=None, ge=0)
+    max_mix_items: Optional[int] = Field(default=None, ge=0)
+    playlist_rate_limit_behavior: Optional[Literal["stop", "wait"]] = None
 
 class SystemStats(BaseModel):
     total_users: int
@@ -81,7 +91,14 @@ async def get_settings(
         rate_limit_super_admin=int(get_setting(db, "rate_limit_super_admin", "0")),
         rate_limit_admin=int(get_setting(db, "rate_limit_admin", "120")),
         rate_limit_user=int(get_setting(db, "rate_limit_user", "60")),
-        rate_limit_guest=int(get_setting(db, "rate_limit_guest", "30"))
+        rate_limit_guest=int(get_setting(db, "rate_limit_guest", "30")),
+        allow_playlist_download=get_bool_setting(db, "allow_playlist_download", True),
+        allow_mix_download=get_bool_setting(db, "allow_mix_download", False),
+        max_playlist_items=int(get_setting(db, "max_playlist_items", "20")),
+        max_mix_items=int(get_setting(db, "max_mix_items", "10")),
+        playlist_rate_limit_behavior=(
+            "wait" if get_setting(db, "playlist_rate_limit_behavior", "stop") == "wait" else "stop"
+        ),
     )
 
 @router.put("/", response_model=SystemSettings)
@@ -125,6 +142,21 @@ async def update_settings(
     
     if settings_update.rate_limit_guest is not None:
         set_setting(db, "rate_limit_guest", str(settings_update.rate_limit_guest))
+
+    if settings_update.allow_playlist_download is not None:
+        set_setting(db, "allow_playlist_download", str(settings_update.allow_playlist_download).lower())
+
+    if settings_update.allow_mix_download is not None:
+        set_setting(db, "allow_mix_download", str(settings_update.allow_mix_download).lower())
+
+    if settings_update.max_playlist_items is not None:
+        set_setting(db, "max_playlist_items", str(settings_update.max_playlist_items))
+
+    if settings_update.max_mix_items is not None:
+        set_setting(db, "max_mix_items", str(settings_update.max_mix_items))
+
+    if settings_update.playlist_rate_limit_behavior is not None:
+        set_setting(db, "playlist_rate_limit_behavior", settings_update.playlist_rate_limit_behavior)
     
     # Return updated settings
     return await get_settings(current_user, db)

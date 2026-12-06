@@ -131,7 +131,11 @@
     "started": "Download started! ID: {{id}}",
     "failed": "Download failed: {{error}}",
     "queue": "Download Queue",
-    "retry": "Retry"
+    "retry": "Retry",
+    "cancel": "Cancel",
+    "cancelling": "Cancelling...",
+    "cancelled": "Download cancelled",
+    "completedSuccess": "Download completed successfully"
   },
   "resolution": {
     "best": "Best Quality",
@@ -280,7 +284,30 @@
       "folderPreviewExample": "Example: {{path}}",
       "folderOrganizationSaved": "Folder organization settings saved successfully",
       "folderOrganizationFailed": "Failed to save folder organization settings",
-      "folderOrganizationInfo": "This setting only affects new downloads. Existing files will remain in their current location."
+      "folderOrganizationInfo": "This setting only affects new downloads. Existing files will remain in their current location.",
+      "playlistPolicyTitle": "Playlist & YouTube Auto-Mix Download Policy",
+      "playlistPolicyHint": "Prevents multi-user server overload and accidental bulk downloads. Super Admins are always unlimited.",
+      "allowPlaylistDownload": "Allow Playlist Downloads",
+      "allowPlaylistDownloadHint": "When disabled, playlist bulk downloads are turned off server-wide (watch URLs fall back to single video).",
+      "maxPlaylistItems": "Max Playlist Items (Admin / User)",
+      "allowMixDownload": "Allow YouTube Auto-Mix (RD) Downloads",
+      "allowMixDownloadHint": "YouTube auto-generated Mixes (list=RD...) can include hundreds of videos; keeping this OFF by default is recommended.",
+      "maxMixItems": "Max Auto-Mix Items (Admin / User)",
+      "maxItemsSuperAdminHint": "0 = unlimited (Super Admin is always unlimited)",
+      "itemsUnit": "items",
+      "unlimited": "Unlimited",
+      "maxItemsBadge": "Up to {{count}} items",
+      "playlistRateLimitBehavior": "Behavior on Rate Limit During Playlist",
+      "playlistRateLimitBehaviorHint": "Each playlist item consumes 1 rate-limit token. Choose whether to stop or wait and resume.",
+      "rateLimitBehaviorStop": "Stop (Default)",
+      "rateLimitBehaviorWait": "Wait and Resume",
+      "playlistSectionTitle": "Playlist / Auto-Mix Downloads",
+      "playlistSectionDescription": "Off by default (downloads only the single video). Enable only when you intentionally want bulk downloads.",
+      "downloadPlaylistLabel": "Download Full Playlists",
+      "downloadPlaylistHint": "When enabled, playlist URLs (list=PL..., etc.) download item-by-item and appear in your library immediately upon each completion.",
+      "downloadMixLabel": "Download Full YouTube Auto-Mixes",
+      "downloadMixHint": "When enabled, YouTube Auto-Mix URLs (list=RD...) download sequentially. Keep OFF normally to prevent accidental bulk downloads.",
+      "disabledByAdminHint": "Currently disabled in server administrator settings."
     },
     "prompts": {
       "enterUserQuota": "Enter default user quota (GB):",
@@ -288,7 +315,8 @@
       "enterCooldownDays": "Enter display name change cooldown (days):",
       "enterRateLimit": "Enter rate limit per minute:",
       "invalidQuota": "Invalid quota",
-      "invalidRateLimit": "Invalid rate limit"
+      "invalidRateLimit": "Invalid rate limit",
+      "enterMaxItems": "Enter maximum number of items (0 = unlimited):"
     },
     "messages": {
       "registrationEnabled": "Registration enabled",
@@ -302,7 +330,8 @@
       "cooldownUpdated": "Display name change cooldown updated",
       "rateLimitUpdated": "Rate limit updated (restart required)",
       "updateFailed": "Failed to update setting",
-      "loadFailed": "Failed to load settings"
+      "loadFailed": "Failed to load settings",
+      "playlistPolicyUpdated": "Playlist/Mix download policy updated."
     },
     "info": {
       "settingsSaved": "All settings are saved to database and take effect immediately without restart."
@@ -586,7 +615,9 @@
     "denyDesc": "Explicitly deny (override role default)",
     "roleDefault": "Role Default",
     "allowed": "Allowed",
-    "denied": "Denied"
+    "denied": "Denied",
+    "canDownloadPlaylist": "Download Full Playlists",
+    "canDownloadMix": "Download YouTube Auto-Mixes"
   },
   "deleteUser": {
     "title": "🚨 Delete User",
@@ -1031,7 +1062,9 @@
       "createShareLinks": "Create Share Links",
       "viewPublicBoard": "View Public Board",
       "postToPublicBoard": "Post to Public Board",
-      "useTelegramBot": "Use Telegram Bot"
+      "useTelegramBot": "Use Telegram Bot",
+      "downloadPlaylist": "Download Full Playlists",
+      "downloadMix": "Download YouTube Auto-Mixes"
     }
   },
   "update": {

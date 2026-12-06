@@ -19,7 +19,9 @@ export default function UserPermissionsModal({ isOpen, onClose, user, onUpdate }
         can_create_share_links: user.permission_values.can_create_share_links ?? 0,
         can_view_public_board: user.permission_values.can_view_public_board ?? 0,
         can_post_to_public_board: user.permission_values.can_post_to_public_board ?? 0,
-        can_use_telegram_bot: user.permission_values.can_use_telegram_bot ?? 0
+        can_use_telegram_bot: user.permission_values.can_use_telegram_bot ?? 0,
+        can_download_playlist: user.permission_values.can_download_playlist ?? 0,
+        can_download_mix: user.permission_values.can_download_mix ?? 0
       });
     }
   }, [user]);
@@ -31,7 +33,9 @@ export default function UserPermissionsModal({ isOpen, onClose, user, onUpdate }
       can_create_share_links: t('permissions.canCreateShareLinks'),
       can_view_public_board: t('permissions.canViewPublicBoard'),
       can_post_to_public_board: t('permissions.canPostToPublicBoard'),
-      can_use_telegram_bot: t('permissions.canUseTelegramBot')
+      can_use_telegram_bot: t('permissions.canUseTelegramBot'),
+      can_download_playlist: t('permissions.canDownloadPlaylist'),
+      can_download_mix: t('permissions.canDownloadMix')
     };
     return labels[key] || key;
   };

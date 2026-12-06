@@ -1,5 +1,6 @@
 import { createContext, useContext, useState, useEffect, useCallback, useRef } from 'react';
 import showToast from '../utils/toast';
+import { cancelDownload as cancelDownloadApi } from '../api';
 
 const WebSocketContext = createContext(null);
 
@@ -52,11 +53,26 @@ export const WebSocketProvider = ({ children, onLibraryUpdate }) => {
           if (download) {
             newDownloads.set(download_id, {
               ...download,
-              progress: message.progress,
-              speed: message.speed,
-              eta: message.eta,
-              filename: message.filename,
-              status: 'downloading'
+              progress: message.progress ?? download.progress,
+              speed: message.speed ?? download.speed,
+              eta: message.eta ?? download.eta,
+              filename: message.filename || download.filename,
+              status: message.status || 'downloading',
+              cancelling: message.cancelling ?? download.cancelling ?? false
+            });
+          } else {
+            // download_started를 놓친 경우(새로고침·뒤늦은 접속 등)에도 즉시 큐 항목을 복구해 표시한다.
+            newDownloads.set(download_id, {
+              id: download_id,
+              url: message.url || '',
+              filename: message.filename || 'Downloading...',
+              resolution: message.resolution || '',
+              progress: message.progress ?? 0,
+              speed: message.speed ?? 0,
+              eta: message.eta ?? 0,
+              status: message.status || 'downloading',
+              cancelling: Boolean(message.cancelling),
+              started_at: new Date()
             });
           }
           return newDownloads;
@@ -97,6 +113,34 @@ export const WebSocketProvider = ({ children, onLibraryUpdate }) => {
           }
           return newDownloads;
         });
+        break;
+
+      case 'download_item_completed':
+        // 재생목록/믹스 항목 1건이 완료될 때마다 라이브러리를 즉시 갱신한다.
+        if (onLibraryUpdate) {
+          onLibraryUpdate();
+        }
+        break;
+
+      case 'download_cancelled':
+        setDownloads(prev => {
+          const newDownloads = new Map(prev);
+          const download = newDownloads.get(download_id);
+          if (download) {
+            newDownloads.set(download_id, {
+              ...download,
+              status: 'cancelled',
+              cancelling: false,
+              error: message.message,
+              completed_at: new Date()
+            });
+          }
+          return newDownloads;
+        });
+        if (message.completed_count > 0 && onLibraryUpdate) {
+          onLibraryUpdate();
+        }
+        showToast.info(message.message || 'Download cancelled');
         break;
 
       case 'download_failed':
@@ -256,6 +300,30 @@ export const WebSocketProvider = ({ children, onLibraryUpdate }) => {
     });
   }, []);
 
+  const cancelDownload = useCallback(async (downloadId) => {
+    setDownloads(prev => {
+      const newDownloads = new Map(prev);
+      const current = newDownloads.get(downloadId);
+      if (current) {
+        newDownloads.set(downloadId, { ...current, cancelling: true });
+      }
+      return newDownloads;
+    });
+    try {
+      await cancelDownloadApi(downloadId);
+    } catch (error) {
+      setDownloads(prev => {
+        const newDownloads = new Map(prev);
+        const current = newDownloads.get(downloadId);
+        if (current) {
+          newDownloads.set(downloadId, { ...current, cancelling: false });
+        }
+        return newDownloads;
+      });
+      showToast.error(error.message || 'Failed to cancel download');
+    }
+  }, []);
+
   const manualReconnect = useCallback(() => {
     reconnectAttemptsRef.current = 0;
     setCanReconnect(true);
@@ -283,6 +351,7 @@ export const WebSocketProvider = ({ children, onLibraryUpdate }) => {
     isReconnecting,
     canReconnect,
     removeDownload,
+    cancelDownload,
     manualReconnect
   };
 

@@ -517,6 +517,160 @@ export default function Settings({ onBack, currentUser, onLogout, onOpenShareLin
                     </div>
                   </div>
                 </div>
+
+                {/* Playlist & Auto Mix Download Policy */}
+                <div className="py-3 border-b border-gray-700 space-y-3">
+                  <div>
+                    <h3 className="text-gray-200 font-medium">{t('settings.system.playlistPolicyTitle')}</h3>
+                    <p className="text-xs text-gray-500 mt-0.5">{t('settings.system.playlistPolicyHint')}</p>
+                  </div>
+
+                  {/* Allow Playlist Download */}
+                  <div className="flex justify-between items-center gap-4 pl-4">
+                    <div>
+                      <span className="text-gray-300 text-sm">{t('settings.system.allowPlaylistDownload')}</span>
+                      <p className="text-xs text-gray-500">{t('settings.system.allowPlaylistDownloadHint')}</p>
+                    </div>
+                    <button
+                      onClick={async () => {
+                        try {
+                          const updated = await updateSettings({ allow_playlist_download: !settings.allow_playlist_download });
+                          setSettings(updated);
+                          showToast.success(t('settings.messages.playlistPolicyUpdated'));
+                        } catch (error) {
+                          showToast.error(t('settings.messages.updateFailed'));
+                        }
+                      }}
+                      className={`px-4 py-1.5 rounded text-sm font-medium transition-colors flex-shrink-0 ${
+                        settings.allow_playlist_download
+                          ? 'bg-green-600 hover:bg-green-700 text-white'
+                          : 'bg-gray-600 hover:bg-gray-700 text-white'
+                      }`}
+                    >
+                      {t(settings.allow_playlist_download ? 'settings.system.on' : 'settings.system.off')}
+                    </button>
+                  </div>
+
+                  {/* Max Playlist Items */}
+                  <div className="flex justify-between items-center gap-4 pl-4">
+                    <div>
+                      <span className="text-gray-300 text-sm">{t('settings.system.maxPlaylistItems')}</span>
+                      <p className="text-xs text-gray-500">{t('settings.system.maxItemsSuperAdminHint')}</p>
+                    </div>
+                    <button
+                      onClick={async () => {
+                        try {
+                          const newMax = await showInputModal({
+                            title: t('settings.system.maxPlaylistItems'),
+                            label: t('settings.prompts.enterMaxItems'),
+                            defaultValue: settings.max_playlist_items ?? 20,
+                            type: 'number',
+                            min: 0,
+                            max: 1000,
+                            unit: t('settings.system.itemsUnit')
+                          });
+                          const val = parseInt(newMax, 10);
+                          if (Number.isNaN(val)) return;
+                          const updated = await updateSettings({ max_playlist_items: val });
+                          setSettings(updated);
+                          showToast.success(t('settings.messages.playlistPolicyUpdated'));
+                        } catch (error) {
+                          if (error) showToast.error(t('settings.messages.updateFailed'));
+                        }
+                      }}
+                      className="text-white text-sm font-medium hover:text-yt-red transition-colors flex-shrink-0"
+                    >
+                      {settings.max_playlist_items === 0
+                        ? t('settings.system.unlimited')
+                        : `${settings.max_playlist_items} ${t('settings.system.itemsUnit')}`} ✏️
+                    </button>
+                  </div>
+
+                  {/* Allow YouTube Auto Mix Download */}
+                  <div className="flex justify-between items-center gap-4 pl-4 pt-2 border-t border-gray-800">
+                    <div>
+                      <span className="text-gray-300 text-sm">{t('settings.system.allowMixDownload')}</span>
+                      <p className="text-xs text-gray-500">{t('settings.system.allowMixDownloadHint')}</p>
+                    </div>
+                    <button
+                      onClick={async () => {
+                        try {
+                          const updated = await updateSettings({ allow_mix_download: !settings.allow_mix_download });
+                          setSettings(updated);
+                          showToast.success(t('settings.messages.playlistPolicyUpdated'));
+                        } catch (error) {
+                          showToast.error(t('settings.messages.updateFailed'));
+                        }
+                      }}
+                      className={`px-4 py-1.5 rounded text-sm font-medium transition-colors flex-shrink-0 ${
+                        settings.allow_mix_download
+                          ? 'bg-green-600 hover:bg-green-700 text-white'
+                          : 'bg-gray-600 hover:bg-gray-700 text-white'
+                      }`}
+                    >
+                      {t(settings.allow_mix_download ? 'settings.system.on' : 'settings.system.off')}
+                    </button>
+                  </div>
+
+                  {/* Max Mix Items */}
+                  <div className="flex justify-between items-center gap-4 pl-4">
+                    <div>
+                      <span className="text-gray-300 text-sm">{t('settings.system.maxMixItems')}</span>
+                      <p className="text-xs text-gray-500">{t('settings.system.maxItemsSuperAdminHint')}</p>
+                    </div>
+                    <button
+                      onClick={async () => {
+                        try {
+                          const newMax = await showInputModal({
+                            title: t('settings.system.maxMixItems'),
+                            label: t('settings.prompts.enterMaxItems'),
+                            defaultValue: settings.max_mix_items ?? 10,
+                            type: 'number',
+                            min: 0,
+                            max: 1000,
+                            unit: t('settings.system.itemsUnit')
+                          });
+                          const val = parseInt(newMax, 10);
+                          if (Number.isNaN(val)) return;
+                          const updated = await updateSettings({ max_mix_items: val });
+                          setSettings(updated);
+                          showToast.success(t('settings.messages.playlistPolicyUpdated'));
+                        } catch (error) {
+                          if (error) showToast.error(t('settings.messages.updateFailed'));
+                        }
+                      }}
+                      className="text-white text-sm font-medium hover:text-yt-red transition-colors flex-shrink-0"
+                    >
+                      {settings.max_mix_items === 0
+                        ? t('settings.system.unlimited')
+                        : `${settings.max_mix_items} ${t('settings.system.itemsUnit')}`} ✏️
+                    </button>
+                  </div>
+
+                  {/* Playlist Rate Limit Behavior */}
+                  <div className="flex justify-between items-center gap-4 pl-4 pt-2 border-t border-gray-800">
+                    <div>
+                      <span className="text-gray-300 text-sm">{t('settings.system.playlistRateLimitBehavior')}</span>
+                      <p className="text-xs text-gray-500">{t('settings.system.playlistRateLimitBehaviorHint')}</p>
+                    </div>
+                    <select
+                      value={settings.playlist_rate_limit_behavior || 'stop'}
+                      onChange={async (e) => {
+                        try {
+                          const updated = await updateSettings({ playlist_rate_limit_behavior: e.target.value });
+                          setSettings(updated);
+                          showToast.success(t('settings.messages.playlistPolicyUpdated'));
+                        } catch (error) {
+                          showToast.error(t('settings.messages.updateFailed'));
+                        }
+                      }}
+                      className="px-3 py-1.5 bg-yt-dark border border-gray-700 rounded text-sm text-white focus:outline-none focus:ring-2 focus:ring-yt-red flex-shrink-0"
+                    >
+                      <option value="stop">{t('settings.system.rateLimitBehaviorStop')}</option>
+                      <option value="wait">{t('settings.system.rateLimitBehaviorWait')}</option>
+                    </select>
+                  </div>
+                </div>
               </div>
                 
                 <div className="mt-6 p-4 bg-blue-900/20 border border-blue-700 rounded-lg">

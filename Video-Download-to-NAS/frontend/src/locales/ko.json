@@ -131,7 +131,11 @@
     "started": "다운로드 시작됨! ID: {{id}}",
     "failed": "다운로드 실패: {{error}}",
     "queue": "다운로드 큐",
-    "retry": "재시도"
+    "retry": "재시도",
+    "cancel": "중단",
+    "cancelling": "중단 중...",
+    "cancelled": "다운로드가 중단되었습니다",
+    "completedSuccess": "다운로드가 완료되었습니다"
   },
   "resolution": {
     "best": "최고 화질",
@@ -280,7 +284,30 @@
       "folderPreviewExample": "예시: {{path}}",
       "folderOrganizationSaved": "폴더 구성 설정이 저장되었습니다",
       "folderOrganizationFailed": "폴더 구성 설정 저장에 실패했습니다",
-      "folderOrganizationInfo": "이 설정은 새로운 다운로드에만 적용됩니다. 기존 파일은 현재 위치에 그대로 유지됩니다."
+      "folderOrganizationInfo": "이 설정은 새로운 다운로드에만 적용됩니다. 기존 파일은 현재 위치에 그대로 유지됩니다.",
+      "playlistPolicyTitle": "재생목록 및 YouTube 자동 믹스 다운로드 정책",
+      "playlistPolicyHint": "다중 사용자 서버 부하 및 실수 다운로드를 방지합니다. 슈퍼 관리자는 항목 수·용량·요청 제한 없이 무제한으로 동작합니다.",
+      "allowPlaylistDownload": "재생목록 전체 다운로드 허용",
+      "allowPlaylistDownloadHint": "끄면 모든 사용자의 재생목록 전체 다운로드가 비활성화됩니다 (단일 영상 URL은 1개만 저장).",
+      "maxPlaylistItems": "재생목록 최대 항목 수 (일반/관리자)",
+      "allowMixDownload": "YouTube 자동 믹스(RD) 전체 다운로드 허용",
+      "allowMixDownloadHint": "유튜브 자동 추천 믹스(list=RD...)는 수백 개 영상이 포함될 수 있어 기본 꺼짐을 권장합니다.",
+      "maxMixItems": "자동 믹스 최대 항목 수 (일반/관리자)",
+      "maxItemsSuperAdminHint": "0 = 무제한 (슈퍼 관리자는 항상 무제한)",
+      "itemsUnit": "개",
+      "unlimited": "무제한",
+      "maxItemsBadge": "최대 {{count}}개",
+      "playlistRateLimitBehavior": "재생목록 중 요청 제한 도달 시 동작",
+      "playlistRateLimitBehaviorHint": "항목별로 분당 요청 제한을 차감합니다. 제한 도달 시 중단하거나 대기 후 이어서 진행할 수 있습니다.",
+      "rateLimitBehaviorStop": "중단 (기본)",
+      "rateLimitBehaviorWait": "대기 후 이어서 받기",
+      "playlistSectionTitle": "재생목록 / 자동 믹스 다운로드",
+      "playlistSectionDescription": "기본값은 꺼짐(단일 영상 1개만 다운로드)입니다. 필요한 경우에만 켜서 사용하세요.",
+      "downloadPlaylistLabel": "재생목록 전체 다운로드",
+      "downloadPlaylistHint": "켜면 재생목록 URL(list=PL... 등) 입력 시 목록의 영상을 1개씩 순차 저장하고 완료 즉시 라이브러리에 반영합니다.",
+      "downloadMixLabel": "YouTube 자동 믹스 전체 다운로드",
+      "downloadMixHint": "켜면 YouTube 자동 믹스(list=RD...) URL 입력 시 믹스 목록을 순차 저장합니다. 실수 방지를 위해 평소에는 꺼두는 것을 권장합니다.",
+      "disabledByAdminHint": "서버 관리자 설정에서 현재 비활성화되어 있습니다."
     },
     "prompts": {
       "enterUserQuota": "기본 사용자 할당량을 입력하세요 (GB):",
@@ -288,7 +315,8 @@
       "enterCooldownDays": "닉네임 변경 주기를 입력하세요 (일):",
       "enterRateLimit": "분당 요청 제한을 입력하세요:",
       "invalidQuota": "잘못된 할당량",
-      "invalidRateLimit": "잘못된 요청 제한"
+      "invalidRateLimit": "잘못된 요청 제한",
+      "enterMaxItems": "최대 항목 수를 입력하세요 (0 = 무제한):"
     },
     "messages": {
       "registrationEnabled": "회원가입이 허용되었습니다",
@@ -302,7 +330,8 @@
       "cooldownUpdated": "닉네임 변경 주기가 업데이트되었습니다",
       "rateLimitUpdated": "요청 제한이 업데이트되었습니다 (재시작 필요)",
       "updateFailed": "설정 업데이트 실패",
-      "loadFailed": "설정 로드 실패"
+      "loadFailed": "설정 로드 실패",
+      "playlistPolicyUpdated": "재생목록/믹스 다운로드 정책이 업데이트되었습니다."
     },
     "info": {
       "settingsSaved": "모든 설정은 데이터베이스에 저장되며 재시작 없이 즉시 적용됩니다."
@@ -586,7 +615,9 @@
     "denyDesc": "명시적으로 거부 (역할 기본값 무시)",
     "roleDefault": "역할 기본값",
     "allowed": "허용됨",
-    "denied": "거부됨"
+    "denied": "거부됨",
+    "canDownloadPlaylist": "재생목록 전체 다운로드",
+    "canDownloadMix": "YouTube 자동 믹스 다운로드"
   },
   "deleteUser": {
     "title": "🚨 사용자 삭제",
@@ -1031,7 +1062,9 @@
       "createShareLinks": "공유 링크 생성",
       "viewPublicBoard": "게시판 조회",
       "postToPublicBoard": "게시판 게시",
-      "useTelegramBot": "텔레그램 봇 사용"
+      "useTelegramBot": "텔레그램 봇 사용",
+      "downloadPlaylist": "재생목록 전체 다운로드",
+      "downloadMix": "YouTube 자동 믹스 다운로드"
     }
   },
   "update": {

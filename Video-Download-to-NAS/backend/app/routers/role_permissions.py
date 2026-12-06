@@ -22,6 +22,8 @@ class RolePermissionsUpdate(BaseModel):
     can_view_public_board: int
     can_post_to_public_board: int
     can_use_telegram_bot: int
+    can_download_playlist: int = 0
+    can_download_mix: int = 0
 
 
 class RolePermissionsResponse(BaseModel):
@@ -32,6 +34,8 @@ class RolePermissionsResponse(BaseModel):
     can_view_public_board: int
     can_post_to_public_board: int
     can_use_telegram_bot: int
+    can_download_playlist: int = 0
+    can_download_mix: int = 0
     
     class Config:
         from_attributes = True
@@ -117,6 +121,8 @@ async def update_role_permissions(
     permissions.can_view_public_board = permissions_update.can_view_public_board
     permissions.can_post_to_public_board = permissions_update.can_post_to_public_board
     permissions.can_use_telegram_bot = permissions_update.can_use_telegram_bot
+    permissions.can_download_playlist = permissions_update.can_download_playlist
+    permissions.can_download_mix = permissions_update.can_download_mix
     
     db.commit()
     db.refresh(permissions)
